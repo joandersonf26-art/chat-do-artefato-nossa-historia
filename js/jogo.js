@@ -156,7 +156,7 @@ function andaEu(dt) {
   }
 }
 
-/* ---------- Judite: acompanha a história inteira e não resiste a uma lambida ---------- */
+/* ---------- Judite: só aparece no capítulo 9, e não resiste a uma lambida ---------- */
 const JU = {modo: 'segue', anda: false, presa: 0, lamb: 6}; // segue | fica | cena (o capítulo 9 é que manda nela)
 const juFica = (x, z, ry, y) => { JU.modo = 'fica'; JUDITE.vel = 0; JUDITE.poe(x, y === undefined ? chao(x, z, 99) || 0 : y, z, ry); };
 function juPerto() { for (const a of [2.4, -2.4, PI, 1.6, -1.6, .8, -.8, 0]) { const b = EU.ry + a, x = P.x + Math.sin(b) * 1.6, z = P.z + Math.cos(b) * 1.6, h = chao(x, z, P.y, preso), [ex, ez] = empurra(x, z, .3); if (h === null || Math.hypot(ex - x, ez - z) > .01 || (OUTRO.g.visible && Math.hypot(OUTRO.g.position.x - x, OUTRO.g.position.z - z) < .8)) continue; JUDITE.poe(x, h, z, EU.ry); break; } JU.presa = 0; }
@@ -173,8 +173,8 @@ function andaJudite(dt) {
 let auto = null;
 // fim de capítulo: a tela pisca, o píer sobe e quem joga atravessa sozinho até a próxima ilha
 async function atravessa(I, B, p) {
-  livre = false; para(); objetivo(''); JU.modo = 'segue'; const junto = ELA.g.visible && ELE.g.visible, d = p.d;
-  await veu(() => { camLivre(); C.d = 8; C.inc = .4; preso = -1; EU.pose = OUTRO.pose = 'parado'; EU.olha = OUTRO.olha = null; P.fixo = false; P.atordoa = 0; poeEu(I.x + d.x * (I.R - 3.4), I.z + d.z * (I.R - 3.4), Math.atan2(d.x, d.z)); C.yaw = Math.atan2(-d.x, -d.z); if (junto) { segue = true; OUTRO.poe(P.x + Math.cos(C.yaw) * 1.02, P.y, P.z - Math.sin(C.yaw) * 1.02, EU.ry); OUTRO.alvoRy = EU.ry; } juPerto(); p.abre(); });
+  livre = false; para(); objetivo(''); const junto = ELA.g.visible && ELE.g.visible, d = p.d;
+  await veu(() => { camLivre(); C.d = 8; C.inc = .4; preso = -1; EU.pose = OUTRO.pose = 'parado'; EU.olha = OUTRO.olha = null; P.fixo = false; P.atordoa = 0; poeEu(I.x + d.x * (I.R - 3.4), I.z + d.z * (I.R - 3.4), Math.atan2(d.x, d.z)); C.yaw = Math.atan2(-d.x, -d.z); if (junto) { segue = true; OUTRO.poe(P.x + Math.cos(C.yaw) * 1.02, P.y, P.z - Math.sin(C.yaw) * 1.02, EU.ry); OUTRO.alvoRy = EU.ry; } JUDITE.g.visible = false; p.abre(); });
   S.escala(6); aviso('Próxima parada: ' + rot(B.i - 1).toLowerCase(), 2.6); await espera(1.3); livre = false; para(); auto = d; let t = 0; await passo(dt => (t += dt) > 9 || (P.x - B.x) * d.x + (P.z - B.z) * d.z > -(B.R - 4)); auto = null;
 }
 const dist = (x, z) => Math.hypot(P.x - x, P.z - z);
@@ -183,7 +183,7 @@ const dist = (x, z) => Math.hypot(P.x - x, P.z - z);
 function quem(ela) { const a = EU; EU = ela ? ELA : ELE; OUTRO = ela ? ELE : ELA; for (const b of [ELA, ELE]) { b.pose = 'parado'; b.humor(0); b.olha = null; b.vel = 0; b.alvoRy = b.ry; for (const c of [...b.g.children]) if (c.userData.extra) b.g.remove(c); } }
 const veste = (b, o, y) => { o.userData.extra = true; o.position.y = y; b.g.add(o); return o; };
 function limpaTudo() {
-  TOK++; fila = []; auto = null; JU.modo = 'segue'; for (const i of ['fala','painel','acoes','pulaB']) $(i).hidden = true; document.body.classList.remove('lendo'); $('cartaz').classList.remove('on'); $('veu').classList.remove('on'); falaOk = null; tiraFotos(); objetivo(''); camLivre(); para(); temPulo = false; segue = false; chuva = 0; C.d = 8; C.inc = .4; P.atordoa = 0; P.lento = 1; P.fixo = false; P.chao = true; U.cinza.value = CINZA_AGUA.value = 0; SPIKE.g.visible = false; SPIKE.g.scale.setScalar(1); $('aviso').classList.remove('on'); ceuVel = 1.1;
+  TOK++; fila = []; auto = null; JU.modo = 'segue'; JUDITE.g.visible = false; for (const i of ['fala','painel','acoes','pulaB']) $(i).hidden = true; document.body.classList.remove('lendo'); $('cartaz').classList.remove('on'); $('veu').classList.remove('on'); falaOk = null; tiraFotos(); objetivo(''); camLivre(); para(); temPulo = false; segue = false; chuva = 0; C.d = 8; C.inc = .4; P.atordoa = 0; P.lento = 1; P.fixo = false; P.chao = true; U.cinza.value = CINZA_AGUA.value = 0; SPIKE.g.visible = false; SPIKE.g.scale.setScalar(1); $('aviso').classList.remove('on'); ceuVel = 1.1;
   soltos.forEach(o => cena.remove(o)); soltos.length = 0;
 }
 const soltos = [], poeSolto = o => { cena.add(o); soltos.push(o); return o; };
@@ -196,7 +196,7 @@ async function roda(n, andando) {
   if (!I.nova) I.monta(); I.nova = false; mostraIlhas(I.i); quem(ela); OUTRO.g.visible = false; PIERES.forEach(p => { if (p.i !== I.i - 1) p.fecha(); }); if (!andando) PIERES[I.i - 1].fecha();
   if (troca) { poeEu(I.x + I.ent.x * (I.R - 4), I.z + I.ent.z * (I.R - 4), Math.atan2(-I.ent.x, -I.ent.z)); C.yaw = Math.atan2(I.ent.x, I.ent.z); }
   if (n > 6 && n !== 9) { segue = true; OUTRO.poe(P.x + I.ent.z * 1.1 + I.ent.x * .5, P.y, P.z - I.ent.x * 1.1 + I.ent.z * .5, EU.ry); OUTRO.alvoRy = EU.ry; }
-  if (!andando || troca || !JUDITE.g.visible) juPerto(); ceuAlvo = CEUS[I.i]; S.tema(n); if (PREPARA[n]) PREPARA[n](I);
+  if (n === 8) { JUDITE.poe(P.x - I.ent.x * 7, chao(P.x - I.ent.x * 7, P.z - I.ent.z * 7, 99) || 0, P.z - I.ent.z * 7, EU.ry + PI); S.latidinho(); } ceuAlvo = CEUS[I.i]; S.tema(n); if (PREPARA[n]) PREPARA[n](I);
   const e = I.ent, H = I.i === 9 ? 15 : 8.5, alto = innerWidth < innerHeight ? 1.35 : 1; camEm([I.x + e.x * (I.R + 9) * alto + e.z * 7, H * alto, I.z + e.z * (I.R + 9) * alto - e.x * 7], [I.x, I.i === 9 ? 3 : .8, I.z - 2], {ja: troca, k: 1.1}); await espera(.1); $('veu').classList.remove('on');
   await espera(.5); C.cine.pos.set(I.x + e.x * (I.R + 3) * alto - e.z * 5, H * .62 * alto, I.z + e.z * (I.R + 3) * alto + e.x * 5); await cartaz(c.tit, c.sub || (n === ULT ? '' : rot(n)), 3);
   if (n === 6) await fala(['Daqui em diante, você é você. Pode ir, Nessinha.']); if (n === 9) await fala(['Neste capítulo a gente troca de lugar: você vai ser eu. Boa sorte!']);
@@ -212,23 +212,19 @@ function penduraFotos(I, fs) { const r = semente(I.i * 7 + 3), y = f => { const 
 
 /* ---------- portão do Spike ---------- */
 async function portao() {
-  limpaTudo(); preso = 0; livre = false; const I = ILHAS[0]; if (!I.montada) I.monta(); mostraIlhas(0); quem(true); OUTRO.g.visible = false; ELA.g.visible = JUDITE.g.visible = false; poeEu(I.x, I.z + 6, PI); ceuAlvo = CEUS[0]; S.tema(2);
-  SPIKE.g.scale.setScalar(2.1); SPIKE.poe(I.x, 0, I.z - 3.6, 0); SPIKE.bravinho = true; SPIKE.vel = 0; const alto = innerWidth < innerHeight; camEm([I.x + .8, alto ? 2.4 : 2.1, I.z + (alto ? 5.4 : 4.4)], [I.x, alto ? .75 : 1.05, I.z - 4], {ja: true}); $('porta').hidden = false; $('hud').hidden = true;
+  limpaTudo(); preso = 0; livre = false; const I = ILHAS[0]; if (!I.montada) I.monta(); mostraIlhas(0); quem(true); OUTRO.g.visible = false; ELA.g.visible = false; poeEu(I.x, I.z + 6, PI); ceuAlvo = CEUS[0]; S.tema(2);
+  SPIKE.g.scale.setScalar(2.1); SPIKE.poe(I.x, 0, I.z - 3.6, 0); SPIKE.vel = 0; const alto = innerWidth < innerHeight; camEm([I.x + .8, alto ? 2.4 : 2.1, I.z + (alto ? 5.4 : 4.4)], [I.x, alto ? .75 : 1.05, I.z - 4], {ja: true}); $('porta').hidden = false; $('hud').hidden = true;
 }
 async function entra() {
-  const I = ILHAS[0]; livre = false; await espera(.4); SPIKE.bravinho = false; SPIKE.late = .8; S.latido(); passo(() => { SPIKE.ry += .0; return false; }); anima(1.6, t => { const e = suave(t); I.folhas[0].rotation.y = e * 1.9; I.folhas[1].rotation.y = -e * 1.9; }); solta(I.x, 5, I.z - 3, 70, 5); await espera(2);
-  $('porta').hidden = true; $('hud').hidden = false; $('onde').textContent = 'Entrada'; EU.g.visible = true; poeEu(I.x + .9, I.z + 2.2, PI); anima(1, t => { SPIKE.g.scale.setScalar(mix(2.1, 1.15, t)); SPIKE.g.position.set(I.x - 1.7 * t, 0, I.z - 3.6 + 2.2 * t); }); EU.alvoRy = .3; EU.pose = 'acena'; S.tema(13); JUDITE.poe(I.x + 2.2, 0, I.z - 6, 0); S.latidinho();
+  const I = ILHAS[0]; livre = false; await espera(.4); SPIKE.late = .8; S.latido(); passo(() => { SPIKE.ry += .0; return false; }); anima(1.6, t => { const e = suave(t); I.folhas[0].rotation.y = e * 1.9; I.folhas[1].rotation.y = -e * 1.9; }); solta(I.x, 5, I.z - 3, 70, 5); await espera(2);
+  $('porta').hidden = true; $('hud').hidden = false; $('onde').textContent = 'Entrada'; EU.g.visible = true; poeEu(I.x + .9, I.z + 2.2, PI); anima(1, t => { SPIKE.g.scale.setScalar(mix(2.1, 1.15, t)); SPIKE.g.position.set(I.x - 1.7 * t, 0, I.z - 3.6 + 2.2 * t); }); EU.alvoRy = .3; EU.pose = 'acena'; S.tema(13);
   const lib = liberado(); await cartaz('Nossa história', 'Para a minha Nessinha', 2.6); EU.pose = 'parado';
   if (feitos.length) { const alvoCap = Math.max(0, Math.min(cap, lib)); const k = await escolha('Que bom que você voltou!', 'O Spike guardou o seu lugar.', [`Continuar: ${rot(alvoCap).toLowerCase()}`, 'Começar de novo']); if (!k) return roda(alvoCap); feitos = []; cap = -1; salva(); }
   await fala(INTRO);
   await veu(() => { quem(false); OUTRO.g.visible = false; EU.g.visible = true; poeEu(I.x, I.z + 1.5, PI); C.yaw = 0; }); const B = ILHAS[1]; B.monta(); B.nova = true; mostraIlhas(0); PIERES[0].abre(); preso = -1; livre = true; objetivo(matchMedia('(pointer:coarse)').matches ? 'Arraste o dedo na tela para andar. Siga o coração!' : 'Ande com as setas ou WASD, ou clique no chão. Siga o coração!'); aponta(B.x + B.ent.x * (B.R - 5), B.z + B.ent.z * (B.R - 5), 0);
   passo(() => { SPIKE.ry = Math.atan2(P.x - SPIKE.g.position.x, P.z - SPIKE.g.position.z); return false; }); let t = 0; await passo(dt => (t += dt) > 25 || Math.hypot(P.x - B.x, P.z - B.z) < B.R - 3.4); if (Math.hypot(P.x - B.x, P.z - B.z) >= B.R - 3.4) await atravessa(I, B, PIERES[0]); roda(0, true);
 }
-{ const F = $('porta'), Q = $('senha'); let erros = 0, abriu = false; const num = () => Q.value.replace(/\D/g, '').slice(0, 8), rosna = d => { if (!abriu) S.rosna(d); };
-  Q.onfocus = () => rosna(1); Q.oninput = () => { const v = num(); Q.value = [v.slice(0, 2), v.slice(2, 4), v.slice(4)].filter(Boolean).join('/'); S.digita(); if (v.length && v.length % 3 === 0) rosna(.5); };
-  F.onsubmit = e => { e.preventDefault(); if (abriu) return; const v = num(), dia = +v.slice(0, 2), mes = +v.slice(2, 4), ano = +v.slice(4), certo = DADOS.senha;
-    if (v !== certo) { $('dica').textContent = v.length < 8 ? 'AU! Só isso? Faltam números! São 8, e eu contei nas patas.' : mes < 1 || mes > 12 || dia < 1 || dia > 31 ? 'Grrr! Essa data nem existe! Nem cachorro acredita nesse calendário.' : new Date(ano, mes - 1, dia) > new Date() ? 'AU! Essa data nem chegou ainda! Calma, apressadinha.' : v.slice(0, 4) === certo.slice(0, 4) ? 'Grrr... quase! Dia e mês certos. O ano é que fugiu com a minha bolinha.' : DADOS.errosSenha[erros % DADOS.errosSenha.length]; SPIKE.late = .75; S.bravo(); tremor = .5; F.querySelector('.go').textContent = DADOS.botoesSenha[erros++ % DADOS.botoesSenha.length]; Q.focus(); if (v.length === 8) Q.select(); return; }
-    abriu = true; Q.blur(); $('dica').textContent = 'Ah... é você! Desculpa a braveza. Entra logo, antes que a Judite te encha de lambidas.'; S.festa(); entra(); }; }
+{ let abriu = false; $('porta').onsubmit = e => { e.preventDefault(); if (abriu) return; abriu = true; S.festa(); entra(); }; }
 
 /* ---------- menu e som ---------- */
 const botaoSom = () => $('somB').setAttribute('aria-pressed', S.on); botaoSom(); $('somB').onclick = () => { S.troca(); botaoSom(); };
