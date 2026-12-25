@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Nossa história 3D</title>
+<meta name="claude:search" content="Jogo 3D romântico em português: um passeio por treze ilhas num lago ao pôr do sol, uma para cada capítulo da história de um casal. A pessoa caminha com os bonecos, vence desafios como guiar ovelhas, saltar até o coração, pegar batatas e fugir do cachorro, e vê fotos em polaroids 3D. Presente digital, jogo de aventura para celular e computador.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="tela" aria-label="Jogo em 3D"></canvas>
+<div id="veu"></div>
+
+<div id="carga"><h1>Nossa história</h1><p id="cargaTxt">Montando as ilhas...</p><div class="fio"><i></i></div></div>
+
+<form id="porta" autocomplete="off" novalidate hidden>
+  <h1>Alto lá, mocinha!</h1>
+  <div class="folha">
+    <p id="dica" aria-live="polite">Grrrr! Eu sou o Spike, o porteiro. Aqui só entra a Nessinha, e suborno só em batata frita!</p>
+    <label for="senha">Em que dia vocês começaram a namorar?</label>
+    <input id="senha" type="text" inputmode="numeric" enterkeyhint="go" maxlength="10" placeholder="dd/mm/aaaa" aria-describedby="dica">
+    <button class="go">Me deixa entrar!</button>
+  </div>
+</form>
+
+<div id="hud" hidden>
+  <div id="topo">
+    <button id="menuB" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span id="onde">Capítulos</span></button>
+    <button id="somB" aria-label="Som" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path class="o" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+  </div>
+  <div id="missao" hidden><p id="alvo" aria-live="polite"></p><div id="conta"><span id="placar"></span><div class="fio" id="barra" hidden><i></i></div></div></div>
+  <p id="aviso" aria-live="polite"></p>
+</div>
+<div id="joy" aria-hidden="true"><i></i></div>
+<button id="pulaB" hidden>Pular</button>
+
+<div id="cartaz" aria-live="polite"><p id="cSub"></p><h2 id="cTit"></h2></div>
+
+<div id="fala" hidden><div class="folha" id="falaF"><p id="falaT" aria-live="polite"></p><div class="pe"><button class="link" id="corta">Pular texto</button><span id="falaN"></span><button class="go" id="segue">Continuar</button></div></div></div>
+<div id="painel" hidden><div class="folha"><h3 id="pT"></h3><p id="pD"></p><div id="pO"></div></div></div>
+<div id="acoes" hidden></div>
+<div id="convite" hidden></div>
+
+<dialog id="menu" aria-labelledby="mT"><h2 id="mT">Capítulos</h2><div id="lista"></div><p class="ajuda">Arraste o dedo na tela para andar, ou toque num lugar para ir até lá. No computador, use as setas ou WASD, espaço para pular e o mouse para girar a câmera.</p><button class="go" id="fecha">Voltar ao jogo</button></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" onerror="document.write('<script src=&quot;https://unpkg.com/three@0.149.0/build/three.min.js&quot;><\/script>')"></script>
+<script src="js/som.js"></script>
+<script src="js/historia.js"></script>
+<script src="js/base.js"></script>
+<script src="js/personagens.js"></script>
+<script src="js/mundo.js"></script>
+<script src="js/jogo.js"></script>
+<script src="js/desafios.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Conteúdo pessoal: fica só na cópia local e no artefato, nunca aqui.
+# Sem estes arquivos o jogo não abre.
+/fotos/
+/js/historia.js
+
+# Segredos, dependências e saídas de build
+.env
+.env.*
+*.pem
+*.key
+node_modules/
+dist/
