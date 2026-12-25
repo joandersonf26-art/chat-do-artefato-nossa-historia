@@ -117,22 +117,25 @@ function boneco(tipo) {
   return eu;
 }
 
-/* ---------- Spike ---------- */
-function fazSpike(bone) {
-  const g = new T.Group(), m = mat({borda: .3}), P = '#241a18', C = '#c98244', M = new Monte();
+/* ---------- Spike e Judite ---------- */
+function fazSpike(bone, branca) {
+  const g = new T.Group(), m = mat({borda: .3}), P = branca ? '#fffaf4' : '#241a18', C = branca ? '#ffffff' : '#c98244', COL = branca ? '#ff5d8f' : '#e0222f', M = new Monte();
+  if (branca) { const r = semente(11); for (let i = 0; i < 22; i++) { const a = r() * TAU, b = r(); M.add(esfera(.1 + r() * .05, 9, 7), i % 3 ? '#ffffff' : '#f6ece2', Math.cos(a) * .2, .55 + Math.sin(a) * .2, .22 - b * .66); } }
   M.add(caps(.25, .42, 16), P, 0, .52, -.12, {rx: PI / 2 - .12}).add(esfera(.24, 16, 12), P, 0, .58, .2, {s: [1, 1.12, .95]}).add(esfera(.15, 12, 10), C, 0, .5, .34, {s: [1, 1.2, .62]});
   for (const [x, z] of [[-.15, .22], [.15, .22], [-.15, -.42], [.15, -.42]]) M.add(caps(.075, .22), P, x, .3, z).add(caps(.07, .06), C, x, .13, z).add(esfera(.09, 10, 8), C, x, .06, z + .04, {s: [1, .62, 1.3]});
-  M.add(rosca(.21, .045, TAU, 20), '#e0222f', 0, .74, .24, {rx: PI / 2 - .5}).add(cone(.13, .22, 4), '#e0222f', .02, .6, .44, {rx: PI - .25, s: [1, 1, .3]});
+  M.add(rosca(.21, .045, TAU, 20), COL, 0, .74, .24, {rx: PI / 2 - .5}).add(cone(.13, .22, 4), COL, .02, .6, .44, {rx: PI - .25, s: [1, 1, .3]});
   g.add(M.malha(m));
   const rabo = new T.Group(); rabo.position.set(0, .62, -.52); rabo.add(new Monte().add(caps(.045, .3), P, 0, .15, -.06, {rx: -.4}).malha(m)); g.add(rabo);
   const cab = new T.Group(); cab.position.set(0, .93, .32); g.add(cab);
   const H = new Monte().add(esfera(.25, 20, 16), P, 0, 0, 0, {s: [1, .95, .95]}).add(esfera(.135, 14, 12), C, 0, -.07, .22, {s: [1, .8, 1.25]}).add(esfera(.05, 10, 8), '#0c0707', 0, -.015, .385, {s: [1.2, .85, .8]}).add(esfera(.015, 6, 5), '#8b7a78', .015, .012, .42);
-  for (const l of [-1, 1]) H.add(esfera(.042, 12, 10), '#0c0606', l * .1, .06, .205).add(esfera(.014, 8, 6), '#fff', l * .1 + .012, .078, .24).add(esfera(.035, 8, 6), '#e3a05a', l * .1, .135, .19, {s: [1.2, .55, .6]}).add(esfera(.09, 10, 8), C, l * .13, -.08, .13);
+  for (const l of [-1, 1]) H.add(esfera(.042, 12, 10), '#0c0606', l * .1, .06, .205).add(esfera(.014, 8, 6), '#fff', l * .1 + .012, .078, .24).add(esfera(.035, 8, 6), branca ? '#fffaf4' : '#e3a05a', l * .1, .135, .19, {s: [1.2, .55, .6]}).add(esfera(.09, 10, 8), C, l * .13, -.08, .13);
+  if (branca) for (const [x, y, z] of [[0, .22, .06], [-.1, .2, 0], [.1, .2, 0], [0, .2, -.1], [-.17, .02, -.08], [.17, .02, -.08]]) H.add(esfera(.09, 9, 7), '#ffffff', x, y, z);
   cab.add(H.malha(m));
-  const or = [-1, 1].map(l => { const o = new T.Group(); o.position.set(l * .2, .13, 0); o.add(new Monte().add(esfera(.12, 12, 10), '#3b2217', l * .05, -.14, 0, {s: [.42, 1.35, .95], rz: l * .18}).malha(m)); cab.add(o); return o; });
+  const or = [-1, 1].map(l => { const o = new T.Group(); o.position.set(l * .2, .13, 0); o.add(new Monte().add(esfera(branca ? .13 : .12, 12, 10), branca ? '#f1dfd2' : '#3b2217', l * .05, -.14, 0, {s: [.42, 1.35, .95], rz: l * .18}).malha(m)); cab.add(o); return o; });
   const lingua = new Monte().add(caixa(.09, .03, .16, .013), '#ff6b7d', 0, 0, .06).malha(m, false); lingua.position.set(0, -.15, .27); lingua.rotation.x = .5; cab.add(lingua);
-  const queixo = new Monte().add(esfera(.1, 12, 8), '#a96a35', 0, 0, 0, {s: [1, .45, 1.2]}); for (const l of [-1, 1]) queixo.add(cone(.02, .06, 6), '#fff', l * .055, .045, .07); const qx = queixo.malha(m, false); qx.position.set(0, -.15, .23); cab.add(qx);
+  const queixo = new Monte().add(esfera(.1, 12, 8), branca ? '#f3e4da' : '#a96a35', 0, 0, 0, {s: [1, .45, 1.2]}); for (const l of [-1, 1]) queixo.add(cone(.02, .06, 6), '#fff', l * .055, .045, .07); const qx = queixo.malha(m, false); qx.position.set(0, -.15, .23); cab.add(qx);
   if (bone) { const b = new Monte().add(cil(.27, .2, .15, 20), '#d92f4b', 0, .3, -.02).add(cil(.212, .212, .05, 20), '#ffd15a', 0, .215, -.02).add(cil(.24, .24, .025, 20), '#1c0b0a', 0, .195, .07, {rx: .15}).add(coracao(.05), '#ffd15a', 0, .31, .235, {s: .1, rx: -.25}).malha(m); b.rotation.z = -.08; cab.add(b); }
+  if (branca) { const L = new Monte().add(esfera(.045, 10, 8), '#ff5d8f', 0, 0, 0); for (const l of [-1, 1]) L.add(cone(.085, .16, 10), '#ff7da6', l * .09, 0, 0, {rz: l * PI / 2}); const la = L.malha(m); la.position.set(.13, .27, .1); la.rotation.z = -.35; cab.add(la); }
   let t = 0; const eu = {g, vel: 0, bravo: 0, late: 0, ry: 0, bravinho: false,
     poe(x, y, z, ry = 0) { g.position.set(x, y, z); g.rotation.y = eu.ry = ry; g.visible = true; return eu; },
     anda(dt) { t += dt; eu.late = Math.max(0, eu.late - dt); const v = eu.vel; rabo.rotation.z = Math.sin(t * (eu.bravinho ? 3 : 16)) * (eu.bravinho ? .12 : .6);

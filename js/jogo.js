@@ -5,9 +5,9 @@ const CAPS = LIVRO.trim().split(/^@@/m).filter(Boolean).map(t => {
   return {tit, sub, a: ls.slice(0, k), b: ls.slice(k + 1, k2 < 0 ? undefined : k2), d: k2 < 0 ? null : ls.slice(k2 + 1)};
 });
 const ULT = CAPS.length - 1, CH = 'nossahistoria3d', rot = i => i === ULT ? 'Epílogo' : `Capítulo ${i + 1}`;
-let cap = -1, feitos = [], ELA, ELE, SPIKE, EU, OUTRO, segue = false, preso = 0, livre = false, temPulo = false, TOK = 0, tempo = 0, tremor = 0, chuva = 0;
+let cap = -1, feitos = [], ELA, ELE, SPIKE, JUDITE, EU, OUTRO, segue = false, preso = 0, livre = false, temPulo = false, TOK = 0, tempo = 0, tremor = 0, chuva = 0;
 const P = {x: 0, y: 0, z: 0, vy: 0, chao: true, atordoa: 0, lado: 0, tl: 0}, trilha = [];
-const salva = () => { try { localStorage.setItem(CH, JSON.stringify({cap, feitos})); } catch {} };
+const salva = (c = cap) => { try { localStorage.setItem(CH, JSON.stringify({cap: c, feitos})); } catch {} };
 const liberado = () => { let i = 0; while (i < ULT && feitos.includes(i)) i++; return i; };
 
 /* ---------- espera: cada função roda por quadro até devolver algo ---------- */
@@ -46,7 +46,7 @@ function andaFotos(dt) {
 let falaOk = null, falaCorta = null;
 function paginas(ls) { const pg = []; for (const l of ls) { if (l.startsWith('FOTO:')) { const [k, leg] = l.slice(5).split('|').map(s => s.trim()); pg.push({fotos: [k], t: leg || ''}); } else if (l.startsWith('ALBUM:')) { const [k, leg] = l.slice(6).split('|').map(s => s.trim()); pg.push({fotos: k.split(',').map(s => s.trim().replace('m-', '')), t: leg || ''}); } else if (l[0] === '!') pg.push({q: 1, t: l.slice(1)}); else { const u = pg[pg.length - 1]; if (u && u.ps && u.t.length + l.length < 230) { u.ps.push(l); u.t += l; } else pg.push({ps: [l], t: l}); } } return pg; }
 async function fala(ls, o = {}) {
-  const pg = paginas(ls), tk = TOK; if (!pg.length) return; livre = false; para(); document.body.classList.add('lendo'); if (!o.cam) camConversa(); $('fala').hidden = false; let pulou = false;
+  const pg = paginas(ls), tk = TOK; if (!pg.length) return; livre = false; para(); document.body.classList.add('lendo'); JU.modo = 'segue'; if (!o.cam) camConversa(); $('fala').hidden = false; let pulou = false;
   for (let i = 0; i < pg.length && !pulou; i++) {
     const p = pg[i], T1 = $('falaT'); T1.className = p.q ? 'q' : p.fotos ? 'leg' : ''; T1.replaceChildren(...(p.ps || [p.t]).map(t => { const e = document.createElement('span'); e.textContent = t; return e; })); T1.hidden = !p.t; T1.scrollTop = 0;
     $('falaN').textContent = `${i + 1} de ${pg.length}`; if (p.fotos) mostraFotos(p.fotos); else tiraFotos(); if (p.q) S.coracao();
@@ -136,9 +136,10 @@ function andaEu(dt) {
     const s = Math.sin(C.yaw), c = Math.cos(C.yaw); dx = jx * c + jy * s; dz = -jx * s + jy * c; f = Math.min(1, l);
     if (f > .05 && C.quieto <= 0) { const a = Math.atan2(-dx, -dz), d = difAng(C.yaw, a); if (Math.abs(d) < 2.3) C.yaw += d * dt * .85 * f; }
     if (f < .05 && ir) { const ax = ir.x - P.x, az = ir.z - P.z, q = Math.hypot(ax, az); ir.t -= dt; if (q < .25 || ir.t < 0) ir = null; else { dx = ax / q; dz = az / q; f = Math.min(1, q); const d = difAng(C.yaw, Math.atan2(-dx, -dz)); if (Math.abs(d) < 2.3) C.yaw += d * dt * .6; } }
-  } C.quieto -= dt;
+  } C.quieto -= dt; if (auto) { dx = auto.x; dz = auto.z; f = 1; }
   const nopier = preso < 0 && PIERES.some(p => p.aberto && p.em(P.x, P.z)), vel = (nopier ? 7.2 : 5.4) * (P.lento || 1), ox = P.x, oz = P.z;
-  if (f > .05) {
+  if (auto) { P.x += dx * vel * dt; P.z += dz * vel * dt; EU.alvoRy = Math.atan2(dx, dz); } // travessia sozinha: nada segura
+  else if (f > .05) {
     const pas = vel * dt; let [nx, nz] = empurra(P.x + dx * pas, P.z + dz * pas);
     if ((nx - P.x) * dx + (nz - P.z) * dz < pas * .55) { // bateu em algo: contorna pelo lado mais livre
       const a = Math.atan2(dx, dz); let mel = -9, r = null; for (const g of [.7, 1.1, 1.5]) for (const l of [1, -1]) { const b = a + g * l, [qx, qz] = empurra(P.x + Math.sin(b) * pas, P.z + Math.cos(b) * pas), q = (qx - P.x) * Math.sin(b) + (qz - P.z) * Math.cos(b) - g * pas * .22 + (P.lado === l ? pas * .5 : 0); if (q > mel) { mel = q; r = [qx, qz, l]; } } if (r) { [nx, nz] = r; P.lado = r[2]; P.tl = .6; }
@@ -154,13 +155,35 @@ function andaEu(dt) {
     const o = OUTRO.g.position, yw = C.cine && C.cine.ang !== undefined ? C.cine.ang : C.yaw; let t = {x: P.x + Math.cos(yw) * 1.02 + Math.sin(yw) * -.18, z: P.z - Math.sin(yw) * 1.02 + Math.cos(yw) * -.18, y: P.y}; if (chao(t.x, t.z, P.y) === null) t = trilha[Math.min(trilha.length - 1, 7)]; if (t) { const ax = t.x - o.x, az = t.z - o.z, q = Math.hypot(ax, az), v = q > 6 ? 99 : q > .12 ? Math.min(8, q * 5) : 0; if (v) { let nx = o.x + ax / q * Math.min(q, v * dt), nz = o.z + az / q * Math.min(q, v * dt); o.x = nx; o.z = nz; if (v > 1.2) OUTRO.alvoRy = Math.atan2(ax, az); } if (v < 1.2) OUTRO.alvoRy = EU.alvoRy; OUTRO.vel = mix(OUTRO.vel, Math.min(v, 7), Math.min(1, dt * 10)); const h2 = chao(o.x, o.z, o.y + .3); o.y = mix(o.y, h2 === null ? t.y : h2, Math.min(1, dt * 12)); }
   }
 }
+
+/* ---------- Judite: acompanha a história inteira e não resiste a uma lambida ---------- */
+const JU = {modo: 'segue', anda: false, presa: 0, lamb: 6}; // segue | fica | cena (o capítulo 9 é que manda nela)
+const juFica = (x, z, ry, y) => { JU.modo = 'fica'; JUDITE.vel = 0; JUDITE.poe(x, y === undefined ? chao(x, z, 99) || 0 : y, z, ry); };
+function juPerto() { for (const a of [2.4, -2.4, PI, 1.6, -1.6, .8, -.8, 0]) { const b = EU.ry + a, x = P.x + Math.sin(b) * 1.6, z = P.z + Math.cos(b) * 1.6, h = chao(x, z, P.y, preso), [ex, ez] = empurra(x, z, .3); if (h === null || Math.hypot(ex - x, ez - z) > .01 || (OUTRO.g.visible && Math.hypot(OUTRO.g.position.x - x, OUTRO.g.position.z - z) < .8)) continue; JUDITE.poe(x, h, z, EU.ry); break; } JU.presa = 0; }
+function andaJudite(dt) {
+  if (!JUDITE.g.visible || JU.modo !== 'segue') return; const g = JUDITE.g.position, cv = C.cine && C.cine.ang; let ax = P.x, az = P.z, para1 = 1.5, para2 = 2.5;
+  if (cv !== null && cv !== undefined) { ax += Math.sin(cv - .72) * 1.2; az += Math.cos(cv - .72) * 1.2; para1 = .15; para2 = .5; } // nas conversas senta ao lado, virada para a câmera
+  const dx = ax - g.x, dz = az - g.z, l = Math.hypot(dx, dz); if (l > 13) return juPerto(); if (l > para2) JU.anda = true; if (l < para1) JU.anda = false; let v = JU.anda ? Math.min(8, 1.4 + l * 1.5) : 0;
+  if (v) { const q = Math.min(l, v * dt); let [x, z] = empurra(g.x + dx / l * q, g.z + dz / l * q, .25); const o = OUTRO.g.position, ex = x - o.x, ez = z - o.z, e = Math.hypot(ex, ez); if (OUTRO.g.visible && e < .6 && e > .01) { x += ex / e * (.6 - e); z += ez / e * (.6 - e); }
+    const andou = Math.hypot(x - g.x, z - g.z), h = chao(x, z, g.y + .3, preso); if (h !== null) { g.x = x; g.z = z; } if (h === null || andou < q * .4) { v = 0; if ((JU.presa += dt) > 1.2) { JU.anda = false; if (l > 3.5) juPerto(); else JU.presa = 0; } } else JU.presa = 0; JUDITE.ry += difAng(JUDITE.ry, Math.atan2(dx, dz)) * Math.min(1, dt * 9);
+  } else JUDITE.ry += difAng(JUDITE.ry, cv !== null && cv !== undefined ? cv : Math.atan2(P.x - g.x, P.z - g.z)) * Math.min(1, dt * 6);
+  JUDITE.vel = v; const h = chao(g.x, g.z, g.y + .3, preso); if (h !== null) g.y = mix(g.y, h, Math.min(1, dt * 14));
+  JU.lamb -= dt; if (JU.lamb < 0 && !v && EU.vel < .3 && Math.hypot(P.x - g.x, P.z - g.z) < 1.9 && Math.abs(P.y - g.y) < .8) { JU.lamb = 14 + Math.random() * 8; JUDITE.late = .6; S.beijo(); solta(g.x, g.y + 1.2, g.z, 7, 2); }
+}
+let auto = null;
+// fim de capítulo: a tela pisca, o píer sobe e quem joga atravessa sozinho até a próxima ilha
+async function atravessa(I, B, p) {
+  livre = false; para(); objetivo(''); JU.modo = 'segue'; const junto = ELA.g.visible && ELE.g.visible, d = p.d;
+  await veu(() => { camLivre(); C.d = 8; C.inc = .4; preso = -1; EU.pose = OUTRO.pose = 'parado'; EU.olha = OUTRO.olha = null; P.fixo = false; P.atordoa = 0; poeEu(I.x + d.x * (I.R - 3.4), I.z + d.z * (I.R - 3.4), Math.atan2(d.x, d.z)); C.yaw = Math.atan2(-d.x, -d.z); if (junto) { segue = true; OUTRO.poe(P.x + Math.cos(C.yaw) * 1.02, P.y, P.z - Math.sin(C.yaw) * 1.02, EU.ry); OUTRO.alvoRy = EU.ry; } juPerto(); p.abre(); });
+  S.escala(6); aviso('Próxima parada: ' + rot(B.i - 1).toLowerCase(), 2.6); await espera(1.3); livre = false; para(); auto = d; let t = 0; await passo(dt => (t += dt) > 9 || (P.x - B.x) * d.x + (P.z - B.z) * d.z > -(B.R - 4)); auto = null;
+}
 const dist = (x, z) => Math.hypot(P.x - x, P.z - z);
 
 /* ---------- capítulos ---------- */
 function quem(ela) { const a = EU; EU = ela ? ELA : ELE; OUTRO = ela ? ELE : ELA; for (const b of [ELA, ELE]) { b.pose = 'parado'; b.humor(0); b.olha = null; b.vel = 0; b.alvoRy = b.ry; for (const c of [...b.g.children]) if (c.userData.extra) b.g.remove(c); } }
 const veste = (b, o, y) => { o.userData.extra = true; o.position.y = y; b.g.add(o); return o; };
 function limpaTudo() {
-  TOK++; fila = []; for (const i of ['fala','painel','acoes','convite','pulaB']) $(i).hidden = true; document.body.classList.remove('lendo'); $('cartaz').classList.remove('on'); $('veu').classList.remove('on'); falaOk = null; tiraFotos(); objetivo(''); camLivre(); para(); temPulo = false; segue = false; chuva = 0; C.d = 8; C.inc = .4; P.atordoa = 0; P.lento = 1; P.fixo = false; P.chao = true; U.cinza.value = CINZA_AGUA.value = 0; SPIKE.g.visible = false; SPIKE.g.scale.setScalar(1); $('aviso').classList.remove('on'); ceuVel = 1.1;
+  TOK++; fila = []; auto = null; JU.modo = 'segue'; for (const i of ['fala','painel','acoes','pulaB']) $(i).hidden = true; document.body.classList.remove('lendo'); $('cartaz').classList.remove('on'); $('veu').classList.remove('on'); falaOk = null; tiraFotos(); objetivo(''); camLivre(); para(); temPulo = false; segue = false; chuva = 0; C.d = 8; C.inc = .4; P.atordoa = 0; P.lento = 1; P.fixo = false; P.chao = true; U.cinza.value = CINZA_AGUA.value = 0; SPIKE.g.visible = false; SPIKE.g.scale.setScalar(1); $('aviso').classList.remove('on'); ceuVel = 1.1;
   soltos.forEach(o => cena.remove(o)); soltos.length = 0;
 }
 const soltos = [], poeSolto = o => { cena.add(o); soltos.push(o); return o; };
@@ -173,40 +196,39 @@ async function roda(n, andando) {
   if (!I.nova) I.monta(); I.nova = false; mostraIlhas(I.i); quem(ela); OUTRO.g.visible = false; PIERES.forEach(p => { if (p.i !== I.i - 1) p.fecha(); }); if (!andando) PIERES[I.i - 1].fecha();
   if (troca) { poeEu(I.x + I.ent.x * (I.R - 4), I.z + I.ent.z * (I.R - 4), Math.atan2(-I.ent.x, -I.ent.z)); C.yaw = Math.atan2(I.ent.x, I.ent.z); }
   if (n > 6 && n !== 9) { segue = true; OUTRO.poe(P.x + I.ent.z * 1.1 + I.ent.x * .5, P.y, P.z - I.ent.x * 1.1 + I.ent.z * .5, EU.ry); OUTRO.alvoRy = EU.ry; }
-  ceuAlvo = CEUS[I.i]; S.tema(n); if (PREPARA[n]) PREPARA[n](I);
+  if (!andando || troca || !JUDITE.g.visible) juPerto(); ceuAlvo = CEUS[I.i]; S.tema(n); if (PREPARA[n]) PREPARA[n](I);
   const e = I.ent, H = I.i === 9 ? 15 : 8.5, alto = innerWidth < innerHeight ? 1.35 : 1; camEm([I.x + e.x * (I.R + 9) * alto + e.z * 7, H * alto, I.z + e.z * (I.R + 9) * alto - e.x * 7], [I.x, I.i === 9 ? 3 : .8, I.z - 2], {ja: troca, k: 1.1}); await espera(.1); $('veu').classList.remove('on');
   await espera(.5); C.cine.pos.set(I.x + e.x * (I.R + 3) * alto - e.z * 5, H * .62 * alto, I.z + e.z * (I.R + 3) * alto + e.x * 5); await cartaz(c.tit, c.sub || (n === ULT ? '' : rot(n)), 3);
   if (n === 6) await fala(['Daqui em diante, você é você. Pode ir, Nessinha.']); if (n === 9) await fala(['Neste capítulo a gente troca de lugar: você vai ser eu. Boa sorte!']);
   await fala(c.a); livre = true;
-  await DESAFIOS[n](I); objetivo(''); temPulo = false; $('pulaB').hidden = true;
+  try { await DESAFIOS[n](I); } catch (e) { console.error(e); if (tk !== TOK) return; } objetivo(''); // um erro no desafio nunca prende ninguém no capítulo
+  temPulo = false; $('pulaB').hidden = true;
   if (!feitos.includes(n)) feitos.push(n); salva(); await fala(c.b);
   if (n === 9) { await ACALMA(I); objetivo(''); await fala(c.d); } if (n === ULT) return FINAL(I);
   const fs = c.b.concat(c.d || [], c.a).filter(l => l.startsWith('FOTO:')).map(l => l.slice(5).split('|')[0].trim()); penduraFotos(I, fs);
-  const p = PIERES[I.i], B = ILHAS[I.i + 1]; B.monta(); B.nova = true; B.g.visible = true; p.abre(); S.escala(6); preso = -1; livre = true; objetivo(n + 1 === ULT ? 'O píer do epílogo apareceu. Vamos?' : 'Um píer novo apareceu. Siga para o próximo capítulo'); aponta(B.x - p.d.x * (B.R - 5), B.z - p.d.z * (B.R - 5), 0);
-  if (ELA.g.visible && ELE.g.visible) segue = true; EU.pose = OUTRO.pose = 'parado'; EU.olha = OUTRO.olha = null;
-  await passo(() => Math.hypot(P.x - B.x, P.z - B.z) < B.R - 3.4); roda(n + 1, true);
+  const p = PIERES[I.i], B = ILHAS[I.i + 1]; B.monta(); B.nova = true; B.g.visible = true; salva(n + 1); await atravessa(I, B, p); roda(n + 1, true);
 }
 function penduraFotos(I, fs) { const r = semente(I.i * 7 + 3), y = f => { const p = polaroid(f, 1.9); return p; }; let k = 0; const ang = [2.5, .65, 3.6, 5.8]; fs.slice(0, 3).forEach(f => { let a, x, z, t = 0; do { a = ang[k++ % 4] + (t > 3 ? r() * 6 : 0); x = Math.cos(a) * (I.R - 3.2); z = Math.sin(a) * (I.R - 3.2); } while (t++ < 14 && (I.col.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1) || [I.ent, I.sai].some(o => x * o.x + z * o.z > (I.R - 3) * .93))); const p = y(f), h = I.alt(x, z); I.por(p, x, h + 1.75, z, Math.atan2(-x, -z)); p.rotation.x = 0; const M = new Monte(); for (const l of [-1, 1]) M.add(caps(.045, 2.3), '#8a4b2d', l * .5, 1, -.16, {rx: .1}); const q = M.malha(); I.por(q, x, h, z, Math.atan2(-x, -z)); I.bate(x, z, .8); p.scale.setScalar(.01); passo(dt => { p.scale.setScalar(Math.min(1, p.scale.x + dt * 1.6)); return p.scale.x >= 1; }); }); }
 
 /* ---------- portão do Spike ---------- */
 async function portao() {
-  limpaTudo(); preso = 0; livre = false; const I = ILHAS[0]; if (!I.montada) I.monta(); mostraIlhas(0); quem(true); OUTRO.g.visible = false; ELA.g.visible = false; poeEu(I.x, I.z + 6, PI); ceuAlvo = CEUS[0]; S.tema(2);
+  limpaTudo(); preso = 0; livre = false; const I = ILHAS[0]; if (!I.montada) I.monta(); mostraIlhas(0); quem(true); OUTRO.g.visible = false; ELA.g.visible = JUDITE.g.visible = false; poeEu(I.x, I.z + 6, PI); ceuAlvo = CEUS[0]; S.tema(2);
   SPIKE.g.scale.setScalar(2.1); SPIKE.poe(I.x, 0, I.z - 3.6, 0); SPIKE.bravinho = true; SPIKE.vel = 0; const alto = innerWidth < innerHeight; camEm([I.x + .8, alto ? 2.4 : 2.1, I.z + (alto ? 5.4 : 4.4)], [I.x, alto ? .75 : 1.05, I.z - 4], {ja: true}); $('porta').hidden = false; $('hud').hidden = true;
 }
 async function entra() {
   const I = ILHAS[0]; livre = false; await espera(.4); SPIKE.bravinho = false; SPIKE.late = .8; S.latido(); passo(() => { SPIKE.ry += .0; return false; }); anima(1.6, t => { const e = suave(t); I.folhas[0].rotation.y = e * 1.9; I.folhas[1].rotation.y = -e * 1.9; }); solta(I.x, 5, I.z - 3, 70, 5); await espera(2);
-  $('porta').hidden = true; $('hud').hidden = false; $('onde').textContent = 'Entrada'; EU.g.visible = true; poeEu(I.x + .9, I.z + 2.2, PI); anima(1, t => { SPIKE.g.scale.setScalar(mix(2.1, 1.15, t)); SPIKE.g.position.set(I.x - 1.7 * t, 0, I.z - 3.6 + 2.2 * t); }); EU.alvoRy = .3; EU.pose = 'acena'; S.tema(13);
+  $('porta').hidden = true; $('hud').hidden = false; $('onde').textContent = 'Entrada'; EU.g.visible = true; poeEu(I.x + .9, I.z + 2.2, PI); anima(1, t => { SPIKE.g.scale.setScalar(mix(2.1, 1.15, t)); SPIKE.g.position.set(I.x - 1.7 * t, 0, I.z - 3.6 + 2.2 * t); }); EU.alvoRy = .3; EU.pose = 'acena'; S.tema(13); JUDITE.poe(I.x + 2.2, 0, I.z - 6, 0); S.latidinho();
   const lib = liberado(); await cartaz('Nossa história', 'Para a minha Nessinha', 2.6); EU.pose = 'parado';
   if (feitos.length) { const alvoCap = Math.max(0, Math.min(cap, lib)); const k = await escolha('Que bom que você voltou!', 'O Spike guardou o seu lugar.', [`Continuar: ${rot(alvoCap).toLowerCase()}`, 'Começar de novo']); if (!k) return roda(alvoCap); feitos = []; cap = -1; salva(); }
   await fala(INTRO);
   await veu(() => { quem(false); OUTRO.g.visible = false; EU.g.visible = true; poeEu(I.x, I.z + 1.5, PI); C.yaw = 0; }); const B = ILHAS[1]; B.monta(); B.nova = true; mostraIlhas(0); PIERES[0].abre(); preso = -1; livre = true; objetivo(matchMedia('(pointer:coarse)').matches ? 'Arraste o dedo na tela para andar. Siga o coração!' : 'Ande com as setas ou WASD, ou clique no chão. Siga o coração!'); aponta(B.x + B.ent.x * (B.R - 5), B.z + B.ent.z * (B.R - 5), 0);
-  passo(() => { SPIKE.ry = Math.atan2(P.x - SPIKE.g.position.x, P.z - SPIKE.g.position.z); return false; }); await passo(() => Math.hypot(P.x - B.x, P.z - B.z) < B.R - 3.4); roda(0, true);
+  passo(() => { SPIKE.ry = Math.atan2(P.x - SPIKE.g.position.x, P.z - SPIKE.g.position.z); return false; }); let t = 0; await passo(dt => (t += dt) > 25 || Math.hypot(P.x - B.x, P.z - B.z) < B.R - 3.4); if (Math.hypot(P.x - B.x, P.z - B.z) >= B.R - 3.4) await atravessa(I, B, PIERES[0]); roda(0, true);
 }
 { const F = $('porta'), Q = $('senha'); let erros = 0, abriu = false; const num = () => Q.value.replace(/\D/g, '').slice(0, 8), rosna = d => { if (!abriu) S.rosna(d); };
   Q.onfocus = () => rosna(1); Q.oninput = () => { const v = num(); Q.value = [v.slice(0, 2), v.slice(2, 4), v.slice(4)].filter(Boolean).join('/'); S.digita(); if (v.length && v.length % 3 === 0) rosna(.5); };
   F.onsubmit = e => { e.preventDefault(); if (abriu) return; const v = num(), dia = +v.slice(0, 2), mes = +v.slice(2, 4), ano = +v.slice(4), certo = DADOS.senha;
     if (v !== certo) { $('dica').textContent = v.length < 8 ? 'AU! Só isso? Faltam números! São 8, e eu contei nas patas.' : mes < 1 || mes > 12 || dia < 1 || dia > 31 ? 'Grrr! Essa data nem existe! Nem cachorro acredita nesse calendário.' : new Date(ano, mes - 1, dia) > new Date() ? 'AU! Essa data nem chegou ainda! Calma, apressadinha.' : v.slice(0, 4) === certo.slice(0, 4) ? 'Grrr... quase! Dia e mês certos. O ano é que fugiu com a minha bolinha.' : DADOS.errosSenha[erros % DADOS.errosSenha.length]; SPIKE.late = .75; S.bravo(); tremor = .5; F.querySelector('.go').textContent = DADOS.botoesSenha[erros++ % DADOS.botoesSenha.length]; Q.focus(); if (v.length === 8) Q.select(); return; }
-    abriu = true; Q.blur(); $('dica').textContent = 'Ah... é você! Desculpa a braveza. Entra logo, antes que eu te lamba de novo.'; S.festa(); entra(); }; }
+    abriu = true; Q.blur(); $('dica').textContent = 'Ah... é você! Desculpa a braveza. Entra logo, antes que a Judite te encha de lambidas.'; S.festa(); entra(); }; }
 
 /* ---------- menu e som ---------- */
 const botaoSom = () => $('somB').setAttribute('aria-pressed', S.on); botaoSom(); $('somB').onclick = () => { S.troca(); botaoSom(); };
@@ -218,7 +240,7 @@ let ult = 0, pr = 1, lentos = 0, quadros = 0;
 function tamanho() { const w = innerWidth, h = innerHeight; R3.setPixelRatio(pr); R3.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 64 : 50; cam.updateProjectionMatrix(); }
 function atualiza(dt) {
   tempo += dt; U.t.value = tempo; for (const q of [...fila]) { if (q.tk !== TOK) { fila = fila.filter(x => x !== q); continue; } const r = q.f(dt); if (r) { fila = fila.filter(x => x !== q); q.ok(r); } }
-  andaEu(dt); for (const b of [ELA, ELE, SPIKE]) if (b.g.visible) b.anda(dt); PIERES.forEach(p => p.anda(dt)); ILHAS.forEach(I => { if (I.g && I.g.visible) I.anima.forEach(f => f(tempo, dt)); });
+  andaEu(dt); andaJudite(dt); for (const b of [ELA, ELE, SPIKE, JUDITE]) if (b.g.visible) b.anda(dt); PIERES.forEach(p => p.anda(dt)); ILHAS.forEach(I => { if (I.g && I.g.visible) I.anima.forEach(f => f(tempo, dt)); });
   andaCam(dt); andaCeu(dt); andaGuias(dt); andaParticulas(dt, chuva); andaFotos(dt); if (tAviso > 0 && (tAviso -= dt) <= 0) $('aviso').classList.remove('on');
 }
 function quadro(t) {
@@ -230,7 +252,7 @@ async function comeca() {
   try { const s = JSON.parse(localStorage.getItem(CH)); if (s) { feitos = Array.isArray(s.feitos) ? s.feitos.filter(Number.isInteger) : []; cap = s.cap | 0; } } catch {}
   prog(10); await respira(); if (document.fonts) await Promise.race([Promise.all([document.fonts.load('400 40px Shrikhand'), document.fonts.load('800 40px Nunito')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
   try { montaCena(); } catch { $('cargaTxt').textContent = 'Este aparelho não conseguiu abrir o 3D. Tente em outro navegador ou celular.'; return; }
-  prog(30); await respira(); montaParticulas(); ELA = boneco('ela'); ELE = boneco('ele'); SPIKE = fazSpike(true); EU = ELA; OUTRO = ELE; cena.add(ELA.g, ELE.g, SPIKE.g); cam.add(MOSTRA); montaGuias(); prog(60); await respira(); montaMundo(); ILHAS[0].monta(); prog(90); await respira();
+  prog(30); await respira(); montaParticulas(); ELA = boneco('ela'); ELE = boneco('ele'); SPIKE = fazSpike(true); JUDITE = fazSpike(false, true); JUDITE.g.scale.setScalar(.82); JUDITE.g.visible = false; EU = ELA; OUTRO = ELE; cena.add(ELA.g, ELE.g, SPIKE.g, JUDITE.g); cam.add(MOSTRA); montaGuias(); prog(60); await respira(); montaMundo(); ILHAS[0].monta(); prog(90); await respira();
   pr = Math.min(devicePixelRatio || 1, 2); tamanho(); addEventListener('resize', tamanho);
   const H = self.claude?.hot, ini = d => { if (d && d.dentro) { ELA.g.visible = false; roda(lim(d.cap, 0, liberado())); } else portao(); }; try { H?.snapshot(() => ({dentro: $('porta').hidden && cap >= 0, cap})); } catch {} H?.ready ? H.ready(ini) : ini(H?.data); atualiza(.016); R3.render(cena, cam); prog(100); $('carga').classList.add('fim'); setTimeout(() => $('carga').remove(), 700); requestAnimationFrame(t => { ult = t; quadro(t); });
 }

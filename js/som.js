@@ -24,43 +24,45 @@ const S = (() => {
   };
   const ESC = [262,294,330,392,440,523,587,659,784,880,1047];
   /* ---------- uma música para cada capítulo ----------
-     t: duração do passo | ac: instrumento e acordes [baixo, 3 notas] | arp: nota do acorde em cada passo (x = acorde inteiro)
-     bx: passos em que o baixo toca | mel: melodia, um compasso por linha (números MIDI, ponto = pausa) | ch: chocalho */
+     t: duração do passo | ac: um acorde por compasso | i, m, b: instrumentos do acorde, da melodia e do baixo
+     arp: nota do acorde em cada passo (x = acorde inteiro) | bx: passos do baixo | bu: passos do bumbo | ch: chocalho
+     mel: melodia, um compasso por linha (números MIDI, ponto = pausa) */
   const INST = {
-    piano: {p:[['triangle',1,1],['sine',2,.35]], d:1.5, a:.008}, caixa: {p:[['sine',1,1],['sine',4,.2]], d:.9, a:.004}, marimba: {p:[['sine',1,1.2],['sine',4,.15]], d:.3, a:.003},
-    flauta: {p:[['sine',1,1],['triangle',2,.12]], d:1.5, a:.09, vib:4}, orgao: {p:[['sine',1,1],['sine',2,.5],['sine',3,.22]], d:3.3, a:.18}, violao: {p:[['triangle',1,1],['sawtooth',1,.12]], d:.55, a:.004},
-    tuba: {p:[['triangle',1,1],['square',1,.1]], d:.24, a:.012}, sanfona: {p:[['sawtooth',1,.3],['triangle',1,1]], d:.42, a:.03, vib:5}
+    harpa: {p:[['triangle',1,.8],['sine',2,.3],['sine',3,.08]], d:1.1, a:.004}, teclado: {p:[['sine',1,1],['sine',2,.25],['sine',7,.04]], d:1.6, a:.006}, coro: {p:[['triangle',1,.6],['sine',1.004,.6],['sine',2,.15]], d:2.6, a:.2, vib:3},
+    cordas: {p:[['sawtooth',1,.16],['triangle',1.003,.8]], d:1.5, a:.11, vib:4}, assobio: {p:[['sine',1,1.1]], d:.7, a:.05, vib:7}, sino: {p:[['sine',1,1],['sine',2.76,.16],['sine',5.4,.04]], d:1, a:.003},
+    uque: {p:[['triangle',1,1],['square',2,.05]], d:.32, a:.003}, baixo: {p:[['sine',1,1.1],['triangle',2,.3]], d:.42, a:.01}, sanfona: {p:[['sawtooth',1,.3],['triangle',1,1]], d:.36, a:.025, vib:5}
   };
+  const acorde = n => { const [, l, s, m] = /^([A-G])([#b]?)(m?)$/.exec(n), r = {C:0,D:2,E:4,F:5,G:7,A:9,B:11}[l] + (s === '#' ? 1 : s === 'b' ? -1 : 0); return [40 + (r + 8) % 12, ...[0, m ? 3 : 4, 7].map(x => 55 + (r + x + 5) % 12).sort((a, b) => a - b)]; };
   const MUS = [
-    // 1. sozinho: piano lento e triste
-    {t:.42, i:'piano', m:'piano', b:'piano', ac:[[45,57,60,64],[41,53,57,60],[48,55,60,64],[40,55,59,64]], arp:'1.2.3.2.', bx:[0], mel:['76 . . . 74 . 72 .','69 . . . . . . .','67 . . . 72 . 71 .','71 . . . . . . .']},
-    // 2. culto: órgão de igreja
-    {t:.4, i:'orgao', m:'flauta', b:'orgao', ac:[[48,60,64,67],[41,60,65,69],[45,60,64,69],[43,59,62,67]], arp:'x.......', bx:[0], mel:['67 . 69 . 67 . 64 .','65 . 67 . 69 . . .','72 . 71 . 69 . 67 .','67 . 65 . 62 . . .']},
-    // 3. oração: caixinha de música e flauta
-    {t:.46, i:'caixa', m:'flauta', b:'piano', ac:[[41,57,60,65],[48,55,60,64],[50,57,62,65],[46,58,62,65]], arp:'12321232', o:12, bx:[0], mel:['72 . . . 69 . . .','67 . . . . . 64 .','65 . . . 69 . . .','65 . 62 . . . . .']},
-    // 4. curtida: marimba nervosa, com baixo batendo feito coração
-    {t:.19, i:'marimba', m:'marimba', b:'tuba', ac:[[50,57,62,66],[47,59,62,66],[43,59,62,67],[45,57,61,64]], arp:'1.32.31.', o:12, bx:[0,1], mel:['78 . . 78 . . 76 .','74 . . . . . . .','79 . . 79 . . 78 .','76 . . . 73 . . .']},
-    // 5. o não: valsa triste
-    {t:.3, i:'piano', m:'piano', b:'piano', ac:[[38,57,62,65],[43,58,62,67],[45,57,61,64],[38,57,62,65]], arp:'..x.x.', bx:[0], mel:['77 . . 76 . 74','74 . . 70 . .','73 . . 76 . 73','74 . . . . .']},
-    // 6. talvez: arpejo que vai subindo
-    {t:.25, i:'violao', m:'caixa', b:'piano', ac:[[43,59,62,67],[50,57,62,66],[40,59,64,67],[48,60,64,67]], arp:'12312323', bx:[0], mel:['71 . . 74 . . . .','69 . . 74 . . . .','71 . . 76 . . 74 .','72 . . 74 . 79 . .']},
-    // 7. violão de beira de praia
-    {t:.24, i:'violao', m:'flauta', b:'piano', ac:[[50,61,66,69],[47,62,66,69],[40,62,67,71],[45,61,64,67]], arp:'x..x..x.', bx:[0,4], ch:1, mel:['78 . . 76 . 73 . .','74 . . . . . 76 .','79 . . 78 . 74 . .','73 . . . . . . .']},
-    // 8. cores: alegre e saltitante
-    {t:.2, i:'marimba', m:'caixa', b:'tuba', ac:[[48,60,64,67],[43,59,62,67],[45,60,64,69],[41,60,65,69]], arp:'12321323', o:12, bx:[0,4], ch:1, mel:['76 . 79 . 84 . 79 .','74 . 79 . 83 . . .','76 . 81 . 84 . 81 .','77 . 81 . 84 . 83 .']},
-    // 9. gargalhadas: bandinha de tuba
-    {t:.17, i:'sanfona', m:'marimba', b:'tuba', ac:[[41,57,60,65],[46,58,62,65],[48,58,60,64],[41,57,60,65]], arp:'..x...x.', bx:[0,4], ch:1, mel:['77 . 76 77 . 72 . .','74 . 73 74 . 70 . .','72 74 76 77 79 . 76 .','77 . . 65 . . . .']},
-    // 10. minha Nessinha: docinha e brincalhona
-    {t:.27, i:'violao', m:'caixa', b:'tuba', ac:[[45,61,64,69],[42,61,66,69],[50,62,66,69],[40,59,64,68]], arp:'1.23.2x.', bx:[0,4], mel:['76 . 73 . 76 . 81 .','80 . 78 . . . 73 .','74 . 78 . 81 . 78 .','76 . . . 80 . . .']},
-    // 11. 2027: céu estrelado
-    {t:.4, i:'caixa', m:'flauta', b:'orgao', ac:[[48,64,67,71],[40,62,67,71],[41,64,69,72],[43,62,67,71]], arp:'3.1.2.3.', o:12, bx:[0], mel:['79 . . . . . 76 .','74 . . . . . . .','76 . . . 72 . . .','74 . . . . . 71 .']},
-    // epílogo: piano emocionante
-    {t:.36, i:'piano', m:'flauta', b:'piano', ac:[[48,60,64,67],[47,59,62,67],[45,60,64,69],[41,60,65,69]], arp:'12321232', bx:[0], mel:['76 . . . 79 . . .','74 . . . 71 . . .','72 . . . 76 . . .','72 . . . . . 74 .']},
-    // convite do risoto: tango metido a chique
-    {t:.25, i:'violao', m:'sanfona', b:'tuba', ac:[[45,57,60,64],[50,57,62,65],[40,56,62,64],[45,57,60,64]], arp:'x..xx.x.', bx:[0,3,4,6], mel:['76 . 77 76 . 72 . 69','77 . 79 77 . 74 . 69','76 . 74 . 71 . 68 .','69 . . . 64 . 69 .']},
-    // introdução: violão calmo e quentinho
-    {t:.3, i:'violao', m:'caixa', b:'piano', ac:[[43,59,62,67],[48,60,64,67],[45,60,64,69],[50,57,62,66]], arp:'1.2.3.2.', bx:[0,4], mel:['74 . . 71 . . 67 .','72 . . . 76 . . .','72 . . 69 . . 72 .','74 . . . . . 69 .']}
-  ].map(m => ({...m, mel: m.mel.map(l => l.split(' ').map(Number))}));
+    // 1. chegada: valsa de harpa e cordas, sozinha na noite
+    {t:.34, i:'harpa', m:'cordas', b:'teclado', ac:'Em C G D Em C Am B', arp:'123.32', bx:[0], mel:['71 . . . 67 .','72 . . . 71 .','71 . . 67 . .','69 . . . . .','71 . . . 76 .','76 . . 74 72 .','72 . . 71 69 .','71 . . . . .']},
+    // 2. culto: teclado de louvor e coro
+    {t:.3, i:'teclado', m:'coro', b:'baixo', ac:'F Am Bb C Dm Bb C F', arp:'x..x..2.', bx:[0,4], mel:['69 . . 72 . . 77 .','76 . . 72 . . 69 .','74 . . 77 . . 74 .','72 . . . . . 70 .','69 . . 74 . . 77 .','77 . . 74 . . 70 .','72 . . 76 . . 79 .','77 . . . . . . .']},
+    // 3. oração: harpa e coro bem calmos
+    {t:.42, i:'harpa', m:'coro', b:'teclado', ac:'Bm G D A Bm G Em A', arp:'1.3.2.3.', bx:[0], mel:['74 . . . 78 . . .','79 . . . 74 . . .','78 . . . 76 . 74 .','73 . . . . . . .','74 . . . 71 . . .','74 . . . 79 . . .','76 . . . 79 . 78 .','76 . . . . . . .']},
+    // 4. curtida: passinho nervoso assobiado
+    {t:.17, i:'teclado', m:'assobio', b:'baixo', ac:'C Am Dm G C Am F G', arp:'x..x..x.', bx:[0,3,6], bu:[0,4], ch:1, mel:['79 . 76 . 79 . . .','81 . 79 . 76 . . .','77 . 74 . 77 . . .','79 . 77 . 74 . . .','76 . 79 . 84 . . .','84 . 81 . 76 . . .','81 . 77 . 81 . 84 .','83 . . . . . . .']},
+    // 5. o não: cordas em tom menor
+    {t:.3, i:'teclado', m:'cordas', b:'baixo', ac:'Cm Ab Fm G Cm Eb Ab G', arp:'1.2.3...', bx:[0], mel:['75 . . . 74 . 72 .','72 . . . 68 . . .','68 . . . 72 . 77 .','74 . . . . . . .','79 . . . 75 . . .','79 . . . 82 . 79 .','80 . . . 75 . 72 .','71 . . . . . . .']},
+    // 6. talvez: sininhos em três tempos, com esperança
+    {t:.22, i:'harpa', m:'sino', b:'baixo', ac:'A E F#m D A E D E', arp:'121323', bx:[0,3], mel:['76 . . 81 . .','80 . . 76 . .','78 . . 81 . .','78 . . 74 . .','73 . . 76 . .','76 . . 71 . .','74 . . 78 . .','80 . . 83 . .']},
+    // 7. praia: uquelele e assobio
+    {t:.21, i:'uque', m:'assobio', b:'baixo', ac:'F C Dm Bb F C Bb C', arp:'x.xx.xx.', bx:[0,4], ch:1, mel:['77 . . 81 . . 84 .','79 . . 76 . . 72 .','77 . . 74 . . 69 .','70 . . 74 . . . .','72 . . 77 . . 81 .','79 . . 76 . . 79 .','82 . . 81 . . 77 .','79 . . . . . . .']},
+    // 8. cores: sininhos animados
+    {t:.16, i:'uque', m:'sino', b:'baixo', ac:'G D Em C G D C D', arp:'.x.x.x.x', bx:[0,4], bu:[0,4], ch:1, mel:['79 . 83 . 86 . 83 .','81 . 78 . 74 . . .','76 . 79 . 83 . 79 .','84 . 79 . 76 . . .','74 . 79 . 83 . 79 .','78 . 81 . 86 . . .','84 . 83 . 79 . 76 .','78 . 81 . . . . .']},
+    // 9. morro: baião de sanfona para correr da Judite
+    {t:.15, i:'uque', m:'sanfona', b:'baixo', ac:'A G D A A G D A', arp:'x..x..x.', bx:[0,3,6], bu:[0,3], ch:1, mel:['81 81 . 79 76 . 73 .','74 . 79 . 83 . 79 .','78 78 . 76 74 . 69 .','73 . 76 . . . . .','76 . 81 . 85 . 81 .','83 83 . 81 79 . 74 .','78 . 81 . 78 . 74 .','76 . 73 . 69 . . .']},
+    // 10. minha Nessinha: balanço dengoso
+    {t:.2, i:'teclado', m:'sino', b:'baixo', ac:'Bb Gm Eb F Bb Gm Cm F', arp:'x.x3.x', bx:[0,3], mel:['82 . 81 82 . 77','79 . 77 79 . 74','75 . 74 75 . 79','77 . . . . .','74 . 77 82 . 86','86 . 84 82 . 79','79 . 75 72 . 75','77 . . 81 . .']},
+    // 11. 2027: coro debaixo das estrelas
+    {t:.36, i:'sino', m:'coro', b:'coro', ac:'E B C#m A E B A B', arp:'1..2..3.', o:12, bx:[0], mel:['76 . . . 80 . . .','78 . . . . . 75 .','76 . . . 73 . . .','73 . . . . . 76 .','83 . . . 80 . . .','78 . . . 83 . . .','81 . . . 80 . 76 .','78 . . . . . . .']},
+    // epílogo: teclado e cordas em três tempos
+    {t:.32, i:'teclado', m:'cordas', b:'baixo', ac:'Ab Eb Fm Db Ab Eb Db Eb', arp:'123232', bx:[0], mel:['72 . . 75 . .','79 . . 75 . .','77 . . 72 . .','73 . . 77 . .','80 . . 75 . .','79 . . 82 . .','80 . . 77 . .','75 . . . . .']},
+    // final: festa
+    {t:.14, i:'uque', m:'assobio', b:'baixo', ac:'D Bm G A D Bm Em A', arp:'x.x.xx.x', bx:[0,4], bu:[0,4], ch:1, mel:['81 . 78 . 74 . 78 .','83 . 78 . . . 74 .','79 . 83 . 86 . 83 .','85 . 81 . . . . .','86 . 81 . 78 . 81 .','78 . 83 . . . 78 .','79 . 76 . 79 . 83 .','81 . . . . . . .']},
+    // introdução: harpa quentinha
+    {t:.26, i:'harpa', m:'teclado', b:'baixo', ac:'C Em F G C Am F G', arp:'1.23.1.2', bx:[0,4], mel:['76 . . 79 . . 76 .','71 . . 76 . . 79 .','77 . . 81 . . 77 .','74 . . . . . . .','79 . . 84 . . 79 .','81 . . 76 . . 72 .','77 . . 76 . . 72 .','74 . . 71 . . . .']}
+  ].map(m => ({...m, ac: m.ac.split(' ').map(acorde), mel: m.mel.map(l => l.split(' ').map(Number))}));
   let tema = 0, tocando = -1, bus = null;
   const voz = (nome, midi, t, v) => {
     const I = INST[nome], f = 440 * 2 ** ((midi - 69) / 12), e = ac.createGain(); e.gain.value = 0; e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(v, t + I.a); e.gain.exponentialRampToValueAtTime(.0001, t + I.d); e.connect(bus);
@@ -71,6 +73,7 @@ const S = (() => {
     }
   };
   const choca = (t, v) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), e = ac.createGain(); e.gain.value = 0; s.buffer = ru; f.type = 'highpass'; f.frequency.value = 6000; e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.0001, t + .05); s.connect(f); f.connect(e); e.connect(bus); s.start(t, Math.random() * .5); s.stop(t + .06); };
+  const bumbo = t => { const s = ac.createOscillator(), e = ac.createGain(); e.gain.value = 0; s.frequency.setValueAtTime(115, t); s.frequency.exponentialRampToValueAtTime(46, t + .11); e.gain.setValueAtTime(.11, t); e.gain.exponentialRampToValueAtTime(.0001, t + .16); s.connect(e); e.connect(bus); s.start(t); s.stop(t + .18); };
   setInterval(() => {
     if (!on || !ac || document.hidden || ac.state !== 'running') return;
     const agora = ac.currentTime;
@@ -82,10 +85,10 @@ const S = (() => {
     if (t0 < agora) t0 = agora + .1;
     const M = MUS[tema], N = M.arp.length;
     while (t0 < agora + .8) {
-      const p = k % N, comp = Math.floor(k / N), c = M.ac[comp % 4], q = M.arp[p], o = M.o || 0;
-      if (M.bx.includes(p)) voz(M.b, c[0] + (M.b === 'tuba' && c[0] < 45 ? 12 : 0), t0, M.b === 'orgao' ? .035 : .07);
+      const p = k % N, comp = Math.floor(k / N), c = M.ac[comp % M.ac.length], q = M.arp[p], o = M.o || 0;
+      if (M.bx.includes(p)) voz(M.b, c[0], t0, M.b === 'coro' ? .04 : .075); if (M.bu && M.bu.includes(p)) bumbo(t0);
       if (q === 'x') for (let i = 1; i < 4; i++) voz(M.i, c[i], t0, .022); else if (q !== '.') voz(M.i, c[+q] + o, t0, p % 2 ? .026 : .036);
-      const m = M.mel[comp % 4][p]; if (m && (comp >> 2) % 3 !== 2) voz(M.m, m, t0, .055); // a cada três voltas, a melodia descansa uma
+      const m = M.mel[comp % M.mel.length][p]; if (m && (comp >> 3) % 3 !== 2) voz(M.m, m, t0, .055); // a cada três voltas, a melodia descansa uma
       if (M.ch) choca(t0, p % 4 === 2 ? .03 : .012);
       t0 += M.t; k++;
     }
@@ -110,6 +113,6 @@ const S = (() => {
       for (const q of [96, 143]) { const s = ac.createOscillator(); s.type = 'sawtooth'; s.frequency.setValueAtTime(q, t); s.frequency.linearRampToValueAtTime(q * .8, t + d); s.connect(am); s.start(t); s.stop(t + d); }
     },
     beijo() { r(.05, 2600, {v:.35, q:3}); n(760, .1, {t:.04, v:.2, f2:1900}); }, afago() { [0, .22, .44].forEach(t => r(.2, 1500, {t, v:.16, f2:2600})); },
-    chuva() { r(.5, 5000, {v:.06}); }, latido() { n(330, .11, {v:.16, w:'sawtooth', f2:170}); n(350, .12, {t:.18, v:.16, w:'sawtooth', f2:170}); }
+    chuva() { r(.5, 5000, {v:.06}); }, latidinho() { n(640, .08, {v:.1, w:'triangle', f2:400}); n(700, .09, {t:.14, v:.1, w:'triangle', f2:420}); }, latido() { n(330, .11, {v:.16, w:'sawtooth', f2:170}); n(350, .12, {t:.18, v:.16, w:'sawtooth', f2:170}); }
   };
 })();
